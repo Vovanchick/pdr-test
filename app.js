@@ -4,6 +4,7 @@
   "use strict";
 
   var DATA = window.PDR_DATA;
+  var EXPL = window.PDR_EXPL || {};
   var app = document.getElementById("app");
 
   if (!DATA) {
@@ -183,6 +184,12 @@
   var SHUFFLE_KEY = "pdr.shuffle.v1";
   function shuffleOn() { return store.read(SHUFFLE_KEY, false) === true; }
   function setShuffleOn(v) { store.write(SHUFFLE_KEY, !!v); }
+
+  /* Автоперехід після правильної відповіді: за замовчуванням вимкнено, щоб
+     встигати відкрити пояснення навіть до правильних відповідей. */
+  var AUTO_KEY = "pdr.autonext.v1";
+  function autoNextOn() { return store.read(AUTO_KEY, false) === true; }
+  function setAutoNextOn(v) { store.write(AUTO_KEY, !!v); }
 
   /* Стан по всій базі: скільки питань закрито (остання відповідь правильна),
      скільки відкрито назад помилкою, скільки ще не бачили. */
@@ -415,7 +422,7 @@
     // У навчальних режимах правильна відповідь сама гортає далі: встигаємо
     // побачити зелену підсвітку, але не тиснемо «Далі». На іспиті — ні,
     // там гортає сам користувач. Помилку теж лишаємо на екрані, щоб прочитати.
-    if (ok && session.mode !== "exam" && session.idx < session.questions.length - 1) {
+    if (ok && autoNextOn() && session.mode !== "exam" && session.idx < session.questions.length - 1) {
       var at = session.idx;
       autoNext = setTimeout(function () {
         autoNext = null;
@@ -550,12 +557,15 @@
       '<div class="head-opts">' +
       '<label class="opt"><input type="checkbox" id="opt-shuffle"' +
       (shuffleOn() ? " checked" : "") + ">Перемішувати питання в темі</label>" +
+      '<label class="opt"><input type="checkbox" id="opt-auto"' +
+      (autoNextOn() ? " checked" : "") + ">Автоперехід після правильної відповіді</label>" +
       '<p class="hint">Прогрес рахується за останньою відповіддю на кожне питання</p>' +
       "</div></div>");
     head.querySelector("#opt-shuffle").onchange = function () {
       setShuffleOn(this.checked);
       session = null;              // наступний вхід у тему збереться в новому порядку
     };
+    head.querySelector("#opt-auto").onchange = function () { setAutoNextOn(this.checked); };
     app.appendChild(head);
     app.appendChild(overallBar());
 
@@ -1031,6 +1041,58 @@
     ));
   }
 
+  /* ---------- пояснення до питання ---------- */
+  function claudePrompt(q) {
+    var t = "Поясни українською, чому в цьому тестовому питанні з ПДР України правильна відповідь саме така, " +
+      "а решта неправильні. Наприкінці дай короткий висновок.\n\nПитання: " + q.text + "\n";
+    q.options.forEach(function (o, i) { t += (i + 1) + ") " + o + "\n"; });
+    t += "\nПравильна відповідь за базою ГСЦ МВС: " + (q.correctIndex + 1) + ".";
+    if (q.images && q.images.length) {
+      t += "\nДо питання є малюнок, який я не можу додати. Якщо без нього не зрозуміло — запитай, що на ньому зображено.";
+    }
+    return t;
+  }
+
+  function explainBlock(q, key) {
+    session.expl = session.expl || {};
+    var open = !!session.expl[key];
+    var box = el('<div class="expl"></div>');
+    var btn = el('<button type="button" class="btn expl-btn"></button>');
+    var body = el('<div class="expl-body"></div>');
+    var e = EXPL[q.id];
+
+    var html = '<p class="expl-answer"><b>Правильна відповідь: ' + (q.correctIndex + 1) + ".</b> " +
+      esc(q.options[q.correctIndex]) + "</p>";
+    if (e) {
+      html += "<h4>Чому правильно</h4><p>" + esc(e.r) + "</p>";
+      var wr = [];
+      q.options.forEach(function (o, i) {
+        if (i !== q.correctIndex && e.w && e.w[String(i + 1)]) {
+          wr.push("<li><b>" + (i + 1) + ".</b> " + esc(e.w[String(i + 1)]) + "</li>");
+        }
+      });
+      if (wr.length) { html += "<h4>Чому інші неправильні</h4><ul>" + wr.join("") + "</ul>"; }
+      html += "<h4>Висновок</h4><p>" + esc(e.s) + "</p>" +
+        '<p class="hint">Пояснення підготував Claude на основі ПДР. Якщо щось не збігається — вірте тексту Правил.</p>';
+    } else {
+      html += '<p class="hint">Для цього питання готового пояснення ще немає.</p>';
+    }
+    html += '<p><a class="btn" target="_blank" rel="noopener" href="https://claude.ai/new?q=' +
+      encodeURIComponent(claudePrompt(q)) + '">Розібрати в Claude</a></p>';
+    body.innerHTML = html;
+
+    function paint() {
+      body.hidden = !open;
+      btn.textContent = open ? "Сховати пояснення" : "Пояснення";
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    btn.onclick = function () { open = !open; session.expl[key] = open; paint(); };
+    paint();
+    box.appendChild(btn);
+    box.appendChild(body);
+    return box;
+  }
+
   /* Зірочка всередині питання. Перемальовуємо саму кнопку, а не весь екран:
      повний render() скинув би підсвітку відповіді й змотав смугу номерів. */
   function favToggle(q) {
@@ -1147,6 +1209,7 @@
     }
     body.appendChild(imgBox);
     wrap.appendChild(body);
+    if (answered || readonly) { wrap.appendChild(explainBlock(q, session.idx)); }
 
     // низ
     var foot = el('<div class="q-foot"></div>');
