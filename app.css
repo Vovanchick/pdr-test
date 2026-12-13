@@ -27,7 +27,6 @@
   --gold-bg: #fff8e8;
   --hover: #f5f6fb;
   --bg: #fff;
-  --surface: #fff;
   --radius: 8px;
   --shadow: 0 1px 2px rgba(28, 36, 64, .07);
 }
@@ -147,7 +146,7 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 26px 26px 28px;
-  background: var(--surface);
+  background: #fff;
   transition: background .15s, border-color .15s;
 }
 .card:hover { background: var(--hover); border-color: var(--muted); }
@@ -165,7 +164,7 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 17px 20px;
-  background: var(--surface);
+  background: #fff;
 }
 .topic:hover { background: var(--hover); }
 .topic-id {
@@ -228,10 +227,10 @@ button { font: inherit; color: inherit; }
   user-select: none;
   font-size: 14px;
 }
-.pagination li:hover { background: var(--surface); border-color: var(--text); }
+.pagination li:hover { background: #fff; border-color: var(--text); }
 .pagination li.right { background: var(--green); border-color: var(--green); color: #fff; }
 .pagination li.wrong { background: var(--red); border-color: var(--red); color: #fff; }
-.pagination li.current { background: var(--surface); border: 2px solid var(--accent); color: var(--accent); padding: 6px 0; font-weight: 700; }
+.pagination li.current { background: #fff; border: 2px solid var(--accent); color: var(--accent); padding: 6px 0; font-weight: 700; }
 
 /* Номери питань — один ряд, як в оригіналі: гортається, але смуги прокрутки
    не видно, а при переході на питання смуга сама під'їжджає до поточного. */
@@ -259,7 +258,7 @@ button { font: inherit; color: inherit; }
   border-radius: var(--radius);
   cursor: pointer;
 }
-.pag-arrow:hover { background: var(--surface); border-color: var(--text); }
+.pag-arrow:hover { background: #fff; border-color: var(--text); }
 .pag-arrow:disabled { opacity: .35; cursor: default; }
 .pag-arrow:disabled:hover { background: var(--pill-bg); border-color: var(--pill-line); }
 /* коротка тема — гортати нічого */
@@ -293,7 +292,7 @@ button { font: inherit; color: inherit; }
   line-height: 1.45;
   white-space: nowrap;
   color: var(--muted);
-  background: var(--surface);
+  background: #fff;
   border: 1px solid var(--pill-line);
   border-radius: var(--radius);
   cursor: pointer;
@@ -310,7 +309,7 @@ button { font: inherit; color: inherit; }
 .answers { padding: 0; margin: 0; list-style: none; }
 .answers li {
   margin-bottom: 14px;
-  background: var(--surface);
+  background: #fff;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   word-wrap: break-word;
@@ -322,7 +321,7 @@ button { font: inherit; color: inherit; }
 .answers li > span { display: block; padding: 16px 20px; }
 .answers li .num { color: var(--muted); font-style: normal; margin-right: 10px; font-weight: 700; }
 .answers.answered li { cursor: default; }
-.answers.answered li:hover { background: var(--surface); }
+.answers.answered li:hover { background: #fff; }
 .answers li.right_answer,
 .answers.answered li.right_answer:hover { background: var(--green); border-color: var(--green); color: #fff; }
 .answers li.wrong_answer,
@@ -366,12 +365,12 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
   transition: background .12s, border-color .12s;
 }
-.btn:hover { background: var(--surface); border-color: var(--text); }
+.btn:hover { background: #fff; border-color: var(--text); }
 .btn:disabled { opacity: .45; cursor: default; }
 .btn:disabled:hover { background: var(--pill-bg); border-color: var(--pill-line); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
-.btn.ghost { background: var(--surface); }
+.btn.ghost { background: #fff; }
 .btn.danger { color: var(--red-dark); }
 
 /* ---------- результат ---------- */
@@ -511,130 +510,3 @@ button { font: inherit; color: inherit; }
 .fund h3 { margin: 0 0 6px; font-size: 16px; }
 .fund p { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
 .fund-link { color: var(--accent); font-size: 13px; word-break: break-all; }
-
-
-/* ---------- темна тема ---------- */
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --accent: #8ea2ff;
-  --accent-dark: #a9b8ff;
-  --accent-soft: #3a4580;
-  --accent-bg: #1a2036;
-  --green: #3f9a5f;
-  --green-dark: #54b777;
-  --red: #d2524e;
-  --red-dark: #e0645f;
-  --text: #e6e8ef;
-  --muted: #9aa1b5;
-  --line: #343a4d;
-  --line-soft: #272c3b;
-  --pill-bg: #1d2232;
-  --pill-line: #3b4259;
-  --gold: #e0a22d;
-  --gold-dark: #f0c35f;
-  --gold-line: #6b5420;
-  --gold-bg: #2b2412;
-  --hover: #1d2232;
-  --bg: #12151f;
-  --surface: #181c2a;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .4);
-}
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) {
-    color-scheme: dark;
-    --accent: #8ea2ff;
-    --accent-dark: #a9b8ff;
-    --accent-soft: #3a4580;
-    --accent-bg: #1a2036;
-    --green: #3f9a5f;
-    --green-dark: #54b777;
-    --red: #d2524e;
-    --red-dark: #e0645f;
-    --text: #e6e8ef;
-    --muted: #9aa1b5;
-    --line: #343a4d;
-    --line-soft: #272c3b;
-    --pill-bg: #1d2232;
-    --pill-line: #3b4259;
-    --gold: #e0a22d;
-    --gold-dark: #f0c35f;
-    --gold-line: #6b5420;
-    --gold-bg: #2b2412;
-    --hover: #1d2232;
-    --bg: #12151f;
-    --surface: #181c2a;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .4);
-  }
-}
-/* малюнки зі знаками лежать на білому тлі — даємо їм світлу підкладку */
-html[data-theme="dark"] .question-img img { background: #fff; border-radius: 6px; }
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .question-img img { background: #fff; border-radius: 6px; }
-}
-.theme-btn { min-width: 34px; padding: 4px 9px; line-height: 1.2; }
-
-/* ---------- фільтри тем ---------- */
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
-.chip {
-  border: 1px solid var(--pill-line);
-  background: var(--surface);
-  color: var(--muted);
-  border-radius: 999px;
-  padding: 7px 14px;
-  font-size: 14px;
-  cursor: pointer;
-}
-.chip b { margin-left: 4px; font-weight: 700; }
-.chip:hover { border-color: var(--text); color: var(--text); }
-.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-html[data-theme="dark"] .chip.on { color: #12151f; }
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .chip.on { color: #12151f; }
-}
-.topic.off { opacity: .45; pointer-events: none; }
-
-/* ---------- білети ---------- */
-.ticket-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
-  gap: 10px;
-  margin-top: 18px;
-}
-.ticket {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 12px 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.ticket b { font-size: 20px; }
-.ticket span { font-size: 12px; color: var(--muted); }
-.ticket:hover { border-color: var(--muted); background: var(--hover); }
-.ticket.going { border-color: var(--gold-line); background: var(--gold-bg); }
-.ticket.perfect { border-color: var(--green); }
-.ticket.perfect span { color: var(--green-dark); font-weight: 700; }
-
-.badge.neutral { background: var(--muted); }
-.badge.warn { background: var(--gold); color: #1b1b1b; }
-
-/* ---------- пояснення ---------- */
-.expl { margin: 4px 0 18px; }
-.expl-btn { margin-bottom: 10px; }
-.expl-body {
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 14px 18px 6px;
-  max-width: 820px;
-}
-.expl-body h4 { margin: 14px 0 6px; font-size: 15px; }
-.expl-body p { margin: 0 0 10px; line-height: 1.55; }
-.expl-body ul { margin: 0 0 10px; padding-left: 20px; }
-.expl-body li { margin-bottom: 6px; line-height: 1.5; }
-.expl-answer { color: var(--green-dark); }
-
-.ver { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 28px; }

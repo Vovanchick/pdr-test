@@ -4,7 +4,6 @@
   "use strict";
 
   var DATA = window.PDR_DATA;
-  var EXPL = window.PDR_EXPL || {};
   var app = document.getElementById("app");
 
   if (!DATA) {
@@ -185,12 +184,6 @@
   function shuffleOn() { return store.read(SHUFFLE_KEY, false) === true; }
   function setShuffleOn(v) { store.write(SHUFFLE_KEY, !!v); }
 
-  /* Автоперехід після правильної відповіді: за замовчуванням вимкнено, щоб
-     встигати відкрити пояснення навіть до правильних відповідей. */
-  var AUTO_KEY = "pdr.autonext.v1";
-  function autoNextOn() { return store.read(AUTO_KEY, false) === true; }
-  function setAutoNextOn(v) { store.write(AUTO_KEY, !!v); }
-
   /* Стан по всій базі: скільки питань закрито (остання відповідь правильна),
      скільки відкрито назад помилкою, скільки ще не бачили. */
   function overallStats() {
@@ -204,70 +197,6 @@
       }
     });
     return { total: QUESTIONS.length, done: done, right: right, wrong: done - right };
-  }
-
-  /* ---------- фільтри: непройдені / складні / помилки / обрані ---------- */
-  var HARD_MIN_WRONG_SHARE = 0.5;   // «складне»: хоч раз помилились і хибних відповідей >= половини
-  var BATCH_SIZE = 20;              // порція для режимів «Непройдені» та «Складні»
-
-  function isSeen(r) { return !!r && (r.c + r.w) > 0; }
-  function isHard(r) {
-    return !!r && r.w > 0 && r.w / (r.c + r.w) >= HARD_MIN_WRONG_SHARE;
-  }
-  var FILTERS = [
-    { id: "all",      label: "Всі" },
-    { id: "hard",     label: "Складні" },
-    { id: "mistakes", label: "Помилки" },
-    { id: "fav",      label: "Обрані" }
-  ];
-  function makeFilter(name) {
-    var p = store.progress(), m = store.mistakes(), f = store.favorites();
-    return function (q) {
-      var r = p[q.id];
-      if (name === "unseen") { return !isSeen(r); }
-      if (name === "hard") { return isHard(r); }
-      if (name === "mistakes") { return m.indexOf(q.id) !== -1; }
-      if (name === "fav") { return f.indexOf(q.id) !== -1; }
-      return true;
-    };
-  }
-  function filtered(name, list) { return (list || QUESTIONS).filter(makeFilter(name)); }
-
-  var FILTER_KEY = "pdr.topicfilter.v1";
-  function topicFilter() {
-    var v = store.read(FILTER_KEY, "all");
-    return FILTERS.some(function (x) { return x.id === v; }) ? v : "all";
-  }
-  function setTopicFilter(v) { store.write(FILTER_KEY, v); }
-
-  /* Білети: фіксований поділ бази на білети по 20 питань. Порядок «насіяний»
-     категорією, тому білет №7 завжди той самий, а прогрес по ньому видно. */
-  function seededShuffle(arr, seedStr) {
-    var h = 1779033703 ^ seedStr.length;
-    for (var i = 0; i < seedStr.length; i++) {
-      h = Math.imul(h ^ seedStr.charCodeAt(i), 3432918353);
-      h = (h << 13) | (h >>> 19);
-    }
-    var seed = h >>> 0;
-    function rnd() {
-      seed = (seed + 0x6D2B79F5) >>> 0;
-      var t = seed;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    }
-    var a = arr.slice();
-    for (var j = a.length - 1; j > 0; j--) {
-      var k = Math.floor(rnd() * (j + 1));
-      var tmp = a[j]; a[j] = a[k]; a[k] = tmp;
-    }
-    return a;
-  }
-  function tickets() {
-    var all = seededShuffle(QUESTIONS, "pdr-tickets-" + CATEGORY.id);
-    var out = [];
-    for (var i = 0; i < all.length; i += EXAM_SIZE) { out.push(all.slice(i, i + EXAM_SIZE)); }
-    return out;
   }
 
   function overallBar() {
@@ -387,8 +316,7 @@
       limitMs: EXAM_MINUTES * 60 * 1000,
       mistakes: 0,
       failed: false,
-      backTo: opts.backTo || "#/",
-      rebuild: opts.rebuild || null
+      backTo: opts.backTo || "#/"
     };
   }
 
@@ -421,7 +349,7 @@
     // У навчальних режимах правильна відповідь сама гортає далі: встигаємо
     // побачити зелену підсвітку, але не тиснемо «Далі». На іспиті — ні,
     // там гортає сам користувач. Помилку теж лишаємо на екрані, щоб прочитати.
-    if (ok && autoNextOn() && session.mode !== "exam" && session.idx < session.questions.length - 1) {
+    if (ok && session.mode !== "exam" && session.idx < session.questions.length - 1) {
       var at = session.idx;
       autoNext = setTimeout(function () {
         autoNext = null;
@@ -454,7 +382,7 @@
     highlightTab(route);
     updateBadges();
 
-    if (session && !/^\/(topic\/|exam|mistakes|favorites|hard|ticket)/.test(route)) {
+    if (session && !/^\/(topic\/|exam|mistakes|favorites)/.test(route)) {
       session = null;
       stopTicker();
       cancelAutoNext();
@@ -464,9 +392,6 @@
     if (route === "/topics") { return renderTopics(); }
     if (route.indexOf("/topic/") === 0) { return renderTopic(decodeURIComponent(route.slice(7))); }
     if (route === "/exam") { return renderExam(); }
-    if (route === "/tickets") { return renderTickets(); }
-    if (route.indexOf("/ticket/") === 0) { return renderTicket(parseInt(route.slice(8), 10)); }
-    if (route === "/hard") { return renderBatch("hard"); }
     if (route === "/mistakes") { return renderMistakes(); }
     if (route === "/favorites") { return renderFavorites(); }
     if (route.indexOf("/import") === 0) {
@@ -481,11 +406,9 @@
   function highlightTab(route) {
     var map = {
       "/topics": "topics", "/exam": "exam", "/mistakes": "mistakes",
-      "/tickets": "tickets", "/hard": "hard",
       "/favorites": "favorites", "/progress": "progress", "/about": "about"
     };
-    var key = map[route] ||
-      (route.indexOf("/topic/") === 0 ? "topics" : (route.indexOf("/ticket/") === 0 ? "tickets" : null));
+    var key = map[route] || (route.indexOf("/topic/") === 0 ? "topics" : null);
     [].forEach.call(document.querySelectorAll("#tabs a"), function (a) {
       a.classList.toggle("active", a.getAttribute("data-route") === key);
     });
@@ -497,7 +420,6 @@
 
   function updateBadges() {
     paintBadge("mistakes-badge", known(store.mistakes()).length);
-    paintBadge("hard-badge", filtered("hard").length);
     paintBadge("favorites-badge", known(store.favorites()).length);
   }
 
@@ -524,14 +446,10 @@
       '<div class="cards">' +
       '<a class="card" href="#/topics"><h3>Вчити по темах</h3>' +
       "<p>Проходьте питання розділ за розділом. Правильна відповідь показується одразу.</p></a>" +
-      '<a class="card" href="#/tickets"><h3>Білети</h3>' +
-      "<p>" + tickets().length + " постійних білетів по " + EXAM_SIZE + " питань. Видно, які вже пройдені.</p></a>" +
-      '<a class="card" href="#/hard"><h3>Складні</h3>' +
-      "<p>" + (filtered("hard").length ? "Питання, де ви помиляєтесь найчастіше: " + filtered("hard").length + "." : "Тут зберуться питання, на яких ви часто помиляєтесь.") + "</p></a>" +
       '<a class="card" href="#/exam"><h3>Іспит як в СЦ</h3>' +
       "<p>" + EXAM_SIZE + " питань із різних тем, " + EXAM_MINUTES + " хвилин, " +
       "не більше " + EXAM_MISTAKES_ALLOWED + " помилок.</p></a>" +
-      '<a class="card" href="#/mistakes"><h3>Робота над помилками</h3>' +
+      '<a class="card" href="#/mistakes"><h3>Мої помилки</h3>' +
       "<p>" + (mistakes ? "Накопичено " + qWord(mistakes) + " для повторення." : "Тут зберуться питання, на яких ви помилились.") +
       "</p></a>" +
       '<a class="card" href="#/favorites"><h3>Улюблені</h3>' +
@@ -552,40 +470,23 @@
       '<div class="head-opts">' +
       '<label class="opt"><input type="checkbox" id="opt-shuffle"' +
       (shuffleOn() ? " checked" : "") + ">Перемішувати питання в темі</label>" +
-      '<label class="opt"><input type="checkbox" id="opt-auto"' +
-      (autoNextOn() ? " checked" : "") + ">Автоперехід після правильної відповіді</label>" +
       '<p class="hint">Прогрес рахується за останньою відповіддю на кожне питання</p>' +
       "</div></div>");
     head.querySelector("#opt-shuffle").onchange = function () {
       setShuffleOn(this.checked);
       session = null;              // наступний вхід у тему збереться в новому порядку
     };
-    head.querySelector("#opt-auto").onchange = function () { setAutoNextOn(this.checked); };
     app.appendChild(head);
     app.appendChild(overallBar());
-
-    var cur = topicFilter();
-    var chips = el('<div class="chips" role="tablist"></div>');
-    FILTERS.forEach(function (f) {
-      var n = filtered(f.id).length;
-      var b = el('<button type="button" class="chip' + (f.id === cur ? " on" : "") + '">' +
-        esc(f.label) + (f.id === "all" ? "" : " <b>" + n + "</b>") + "</button>");
-      b.onclick = function () { setTopicFilter(f.id); session = null; renderTopics(); };
-      chips.appendChild(b);
-    });
-    app.appendChild(chips);
 
     var list = el('<div class="topic-list"></div>');
     SECTIONS.forEach(function (s) {
       var st = sectionStats(s.id);
-      var inFilter = filtered(cur, BY_SECTION[s.id]).length;
       var a = el(
-        '<a class="topic' + (inFilter ? "" : " off") + '" href="#/topic/' + encodeURIComponent(s.id) + '">' +
+        '<a class="topic" href="#/topic/' + encodeURIComponent(s.id) + '">' +
         '<span class="topic-id">' + esc(s.id) + "</span>" +
         '<span class="topic-name">' + esc(niceName(s.name)) +
-        "<small>" + (cur === "all"
-          ? st.total + " питань" + (s.withImage ? " · " + s.withImage + " з малюнком" : "")
-          : inFilter + " з " + qWord(st.total)) + "</small></span>" +
+        "<small>" + st.total + " питань" + (s.withImage ? " · " + s.withImage + " з малюнком" : "") + "</small></span>" +
         '<span class="bar"><i style="width:' + st.pct + '%"></i></span>' +
         '<span class="topic-pct">' + st.pct + "%</span>" +
         "</a>"
@@ -602,89 +503,21 @@
 
   function startTopicSession(sectionId, mixed) {
     var s = SECTIONS.filter(function (x) { return x.id === sectionId; })[0];
-    var flt = topicFilter();
-    var qs = filtered(flt, BY_SECTION[sectionId]);
-    var fl = FILTERS.filter(function (x) { return x.id === flt; })[0];
+    var qs = BY_SECTION[sectionId];
     startSession({
       mode: "study",
-      title: niceName(s.name) + (flt === "all" ? "" : " · " + fl.label.toLowerCase()),
+      title: niceName(s.name),
       questions: mixed ? shuffle(qs) : qs,
       backTo: "#/topics"
     });
     session.sectionId = sectionId;
-    session.filter = flt;
     session.shuffled = mixed;
   }
 
   function renderTopic(sectionId) {
     if (!BY_SECTION[sectionId]) { location.hash = "#/topics"; return; }
-    if (!filtered(topicFilter(), BY_SECTION[sectionId]).length) {
-      session = null;
-      location.hash = "#/topics";
-      return;
-    }
-    if (!session || session.mode !== "study" || session.sectionId !== sectionId ||
-        session.filter !== topicFilter()) {
+    if (!session || session.mode !== "study" || session.sectionId !== sectionId) {
       startTopicSession(sectionId, shuffleOn());
-    }
-    renderSession();
-  }
-
-  /* Непройдені та складні: порція з 20 випадкових питань. «Ще 20» на екрані
-     результату збирає нову порцію вже з оновленого стану. */
-  function renderBatch(kind) {
-    var title = kind === "unseen" ? "Непройдені питання" : "Складні питання";
-    function build() { return shuffle(filtered(kind)).slice(0, BATCH_SIZE); }
-    if (!session || session.mode !== kind) {
-      var qs = build();
-      if (!qs.length) {
-        session = null;
-        app.innerHTML = "";
-        app.appendChild(el(kind === "unseen"
-          ? '<div class="empty"><h3>Усе пройдено</h3><p>Ви побачили кожне питання категорії ' +
-            esc(CATEGORY.label) + ". Тепер вчіть помилки й складні.</p>" +
-            '<p><a class="btn primary" href="#/hard">Складні питання</a> ' +
-            '<a class="btn" href="#/mistakes">Робота над помилками</a></p></div>'
-          : '<div class="empty"><h3>Складних питань поки немає</h3>' +
-            "<p>Сюди потрапляють питання, де хибних відповідей не менше половини. " +
-            "Пройдіть кілька тем або білетів — і вони з'являться.</p>" +
-            '<p><a class="btn primary" href="#/tickets">Білети</a></p></div>'));
-        return;
-      }
-      startSession({ mode: kind, title: title, questions: qs, backTo: "#/", rebuild: build });
-    }
-    renderSession();
-  }
-
-  function renderTickets() {
-    var tk = tickets(), p = store.progress();
-    app.innerHTML = "";
-    app.appendChild(el('<div class="section-head"><h1>Білети</h1>' +
-      '<p class="hint">' + tk.length + " білетів по " + EXAM_SIZE + " питань · категорія " +
-      esc(CATEGORY.label) + "</p></div>"));
-    app.appendChild(overallBar());
-    var grid = el('<div class="ticket-grid"></div>');
-    tk.forEach(function (qs, i) {
-      var done = 0, right = 0;
-      qs.forEach(function (q) {
-        var r = p[q.id];
-        if (r && r.last !== null && r.last !== undefined) { done++; if (r.last === 1) { right++; } }
-      });
-      var state = !done ? "new" : (done === qs.length && right === qs.length ? "perfect" : "going");
-      grid.appendChild(el(
-        '<a class="ticket ' + state + '" href="#/ticket/' + (i + 1) + '">' +
-        "<b>" + (i + 1) + "</b><span>" + (done ? right + " з " + qs.length : qs.length + " пит.") + "</span></a>"
-      ));
-    });
-    app.appendChild(grid);
-  }
-
-  function renderTicket(n) {
-    var tk = tickets();
-    if (!(n >= 1 && n <= tk.length)) { location.hash = "#/tickets"; return; }
-    if (!session || session.mode !== "ticket" || session.ticketNo !== n) {
-      startSession({ mode: "ticket", title: "Білет " + n, questions: tk[n - 1], backTo: "#/tickets" });
-      session.ticketNo = n;
     }
     renderSession();
   }
@@ -746,7 +579,7 @@
     if (!session || session.mode !== "mistakes") {
       startSession({
         mode: "mistakes",
-        title: "Робота над помилками",
+        title: "Мої помилки",
         questions: ids.map(function (id) { return BY_ID[id]; }),
         backTo: "#/"
       });
@@ -849,7 +682,6 @@
       '<div class="stat"><b>' + (done ? Math.round(right * 100 / done) : 0) + "%</b><span>правильних відповідей</span></div>" +
       '<div class="stat"><b>' + mistakes + "</b><span>у розділі «Мої помилки»</span></div>" +
       '<div class="stat"><b>' + favorites + "</b><span>в улюблених</span></div>" +
-      '<div class="stat"><b>' + filtered("hard").length + "</b><span>складних питань</span></div>" +
       '<div class="stat"><b>' + Math.round(done * 100 / QUESTIONS.length) + "%</b><span>покриття бази</span></div>" +
       "</div>"
     ));
@@ -997,13 +829,7 @@
       "<li>спірні клітинки виведені картинками й звірені очима вручну (48 штук)</li>" +
       "</ul></section>" +
 
-      "<section><h2>Про цю версію</h2>" +
-      "<p>Це доопрацьована копія відкритого проєкту <b>Brut322/pdr-test</b> (ліцензія MIT). " +
-      "Додано: білети по 20 питань, режим «Складні», фільтри " +
-      "в темах і темну тему. «Складне» питання — те, де хибних відповідей не менше " +
-      "половини від усіх ваших спроб.</p></section>" +
-
-      '<section class="contact"><h2>Знайшли помилку в питанні?</h2>' +
+      '<section class="contact"><h2>Знайшли помилку?</h2>' +
       "<p>Якщо десь не збігається правильна відповідь, з'їхала картинка або " +
       "покришився текст — напишіть, будь ласка. Вкажіть номер розділу й номер " +
       "питання, так знайти найшвидше.</p>" +
@@ -1033,58 +859,6 @@
       "переказуйте гроші на картки, які надсилають у приватних повідомленнях.</p>" +
       "</section></div>"
     ));
-  }
-
-  /* ---------- пояснення до питання ---------- */
-  function claudePrompt(q) {
-    var t = "Поясни українською, чому в цьому тестовому питанні з ПДР України правильна відповідь саме така, " +
-      "а решта неправильні. Наприкінці дай короткий висновок.\n\nПитання: " + q.text + "\n";
-    q.options.forEach(function (o, i) { t += (i + 1) + ") " + o + "\n"; });
-    t += "\nПравильна відповідь за базою ГСЦ МВС: " + (q.correctIndex + 1) + ".";
-    if (q.images && q.images.length) {
-      t += "\nДо питання є малюнок, який я не можу додати. Якщо без нього не зрозуміло — запитай, що на ньому зображено.";
-    }
-    return t;
-  }
-
-  function explainBlock(q, key) {
-    session.expl = session.expl || {};
-    var open = !!session.expl[key];
-    var box = el('<div class="expl"></div>');
-    var btn = el('<button type="button" class="btn expl-btn"></button>');
-    var body = el('<div class="expl-body"></div>');
-    var e = EXPL[q.id];
-
-    var html = '<p class="expl-answer"><b>Правильна відповідь: ' + (q.correctIndex + 1) + ".</b> " +
-      esc(q.options[q.correctIndex]) + "</p>";
-    if (e) {
-      html += "<h4>Чому правильно</h4><p>" + esc(e.r) + "</p>";
-      var wr = [];
-      q.options.forEach(function (o, i) {
-        if (i !== q.correctIndex && e.w && e.w[String(i + 1)]) {
-          wr.push("<li><b>" + (i + 1) + ".</b> " + esc(e.w[String(i + 1)]) + "</li>");
-        }
-      });
-      if (wr.length) { html += "<h4>Чому інші неправильні</h4><ul>" + wr.join("") + "</ul>"; }
-      html += "<h4>Висновок</h4><p>" + esc(e.s) + "</p>" +
-        '<p class="hint">Пояснення підготував Claude на основі ПДР. Якщо щось не збігається — вірте тексту Правил.</p>';
-    } else {
-      html += '<p class="hint">Для цього питання готового пояснення ще немає.</p>';
-    }
-    html += '<p><a class="btn" target="_blank" rel="noopener" href="https://claude.ai/new?q=' +
-      encodeURIComponent(claudePrompt(q)) + '">Розібрати в Claude</a></p>';
-    body.innerHTML = html;
-
-    function paint() {
-      body.hidden = !open;
-      btn.textContent = open ? "Сховати пояснення" : "Пояснення";
-      btn.setAttribute("aria-expanded", open ? "true" : "false");
-    }
-    btn.onclick = function () { open = !open; session.expl[key] = open; paint(); };
-    paint();
-    box.appendChild(btn);
-    box.appendChild(body);
-    return box;
   }
 
   /* Зірочка всередині питання. Перемальовуємо саму кнопку, а не весь екран:
@@ -1203,7 +977,6 @@
     }
     body.appendChild(imgBox);
     wrap.appendChild(body);
-    if (answered || readonly) { wrap.appendChild(explainBlock(q, session.idx)); }
 
     // низ
     var foot = el('<div class="q-foot"></div>');
@@ -1381,28 +1154,24 @@
       };
       actions.appendChild(again);
     } else {
-      var restart = el('<button class="btn">' + (session.rebuild ? "Ще " + BATCH_SIZE + " питань" : "Пройти ще раз") + "</button>");
+      var restart = el('<button class="btn">Пройти ще раз</button>');
       restart.onclick = function () {
         // помилки й улюблені беремо зі сховища наново: за прохід список міг змінитись
         var mode = session.mode;
-        var qs = session.rebuild ? session.rebuild()
-          : (mode === "mistakes" || mode === "favorites"
-            ? known(mode === "mistakes" ? store.mistakes() : store.favorites())
-                .map(function (id) { return BY_ID[id]; })
-            : session.questions);
+        var qs = mode === "mistakes" || mode === "favorites"
+          ? known(mode === "mistakes" ? store.mistakes() : store.favorites())
+              .map(function (id) { return BY_ID[id]; })
+          : session.questions;
         if (!qs.length) {
           session = null;
-          location.hash = mode === "favorites" ? "#/favorites" : (mode === "mistakes" ? "#/mistakes" : "#/");
+          location.hash = mode === "favorites" ? "#/favorites" : "#/mistakes";
           render();
           return;
         }
-        var keep = { mode: session.mode, title: session.title, questions: qs,
-                     backTo: session.backTo, rebuild: session.rebuild };
-        var sec = session.sectionId, flt = session.filter, tno = session.ticketNo;
+        var keep = { mode: session.mode, title: session.title, questions: qs, backTo: session.backTo };
+        var sec = session.sectionId;
         startSession(keep);
         session.sectionId = sec;
-        session.filter = flt;
-        session.ticketNo = tno;
         renderSession();
       };
       actions.appendChild(restart);
@@ -1457,33 +1226,6 @@
       if (btn) { btn.click(); }
     }
   });
-
-  /* Тема: за замовчуванням як у системі, ручний вибір запам'ятовується. */
-  (function mountTheme() {
-    var key = "pdr.theme.v1", root = document.documentElement;
-    var btn = document.getElementById("theme-toggle");
-    var saved = store.read(key, null);
-    if (saved === "dark" || saved === "light") { root.setAttribute("data-theme", saved); }
-    function isDark() {
-      var t = root.getAttribute("data-theme");
-      return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
-    }
-    function paint() {
-      if (!btn) { return; }
-      btn.textContent = isDark() ? "☀" : "☾";
-      btn.title = isDark() ? "Світла тема" : "Темна тема";
-      btn.setAttribute("aria-label", btn.title);
-    }
-    if (btn) {
-      btn.onclick = function () {
-        var next = isDark() ? "light" : "dark";
-        root.setAttribute("data-theme", next);
-        store.write(key, next);
-        paint();
-      };
-    }
-    paint();
-  })();
 
   mountCategoryPicker();
   updateBadges();
