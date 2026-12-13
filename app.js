@@ -216,7 +216,6 @@
   }
   var FILTERS = [
     { id: "all",      label: "Всі" },
-    { id: "unseen",   label: "Непройдені" },
     { id: "hard",     label: "Складні" },
     { id: "mistakes", label: "Помилки" },
     { id: "fav",      label: "Обрані" }
@@ -455,7 +454,7 @@
     highlightTab(route);
     updateBadges();
 
-    if (session && !/^\/(topic\/|exam|mistakes|favorites|unseen|hard|ticket)/.test(route)) {
+    if (session && !/^\/(topic\/|exam|mistakes|favorites|hard|ticket)/.test(route)) {
       session = null;
       stopTicker();
       cancelAutoNext();
@@ -467,7 +466,6 @@
     if (route === "/exam") { return renderExam(); }
     if (route === "/tickets") { return renderTickets(); }
     if (route.indexOf("/ticket/") === 0) { return renderTicket(parseInt(route.slice(8), 10)); }
-    if (route === "/unseen") { return renderBatch("unseen"); }
     if (route === "/hard") { return renderBatch("hard"); }
     if (route === "/mistakes") { return renderMistakes(); }
     if (route === "/favorites") { return renderFavorites(); }
@@ -483,7 +481,7 @@
   function highlightTab(route) {
     var map = {
       "/topics": "topics", "/exam": "exam", "/mistakes": "mistakes",
-      "/tickets": "tickets", "/unseen": "unseen", "/hard": "hard",
+      "/tickets": "tickets", "/hard": "hard",
       "/favorites": "favorites", "/progress": "progress", "/about": "about"
     };
     var key = map[route] ||
@@ -499,7 +497,6 @@
 
   function updateBadges() {
     paintBadge("mistakes-badge", known(store.mistakes()).length);
-    paintBadge("unseen-badge", filtered("unseen").length);
     paintBadge("hard-badge", filtered("hard").length);
     paintBadge("favorites-badge", known(store.favorites()).length);
   }
@@ -529,8 +526,6 @@
       "<p>Проходьте питання розділ за розділом. Правильна відповідь показується одразу.</p></a>" +
       '<a class="card" href="#/tickets"><h3>Білети</h3>' +
       "<p>" + tickets().length + " постійних білетів по " + EXAM_SIZE + " питань. Видно, які вже пройдені.</p></a>" +
-      '<a class="card" href="#/unseen"><h3>Непройдені</h3>' +
-      "<p>" + (st.total - st.done ? "Ще не бачили " + qWord(st.total - st.done) + ". Беремо по " + BATCH_SIZE + " за раз." : "Усі питання вже пройдено.") + "</p></a>" +
       '<a class="card" href="#/hard"><h3>Складні</h3>' +
       "<p>" + (filtered("hard").length ? "Питання, де ви помиляєтесь найчастіше: " + filtered("hard").length + "." : "Тут зберуться питання, на яких ви часто помиляєтесь.") + "</p></a>" +
       '<a class="card" href="#/exam"><h3>Іспит як в СЦ</h3>' +
@@ -854,7 +849,6 @@
       '<div class="stat"><b>' + (done ? Math.round(right * 100 / done) : 0) + "%</b><span>правильних відповідей</span></div>" +
       '<div class="stat"><b>' + mistakes + "</b><span>у розділі «Мої помилки»</span></div>" +
       '<div class="stat"><b>' + favorites + "</b><span>в улюблених</span></div>" +
-      '<div class="stat"><b>' + (QUESTIONS.length - done) + "</b><span>непройдених</span></div>" +
       '<div class="stat"><b>' + filtered("hard").length + "</b><span>складних питань</span></div>" +
       '<div class="stat"><b>' + Math.round(done * 100 / QUESTIONS.length) + "%</b><span>покриття бази</span></div>" +
       "</div>"
@@ -1005,7 +999,7 @@
 
       "<section><h2>Про цю версію</h2>" +
       "<p>Це доопрацьована копія відкритого проєкту <b>Brut322/pdr-test</b> (ліцензія MIT). " +
-      "Додано: білети по 20 питань, режими «Непройдені» та «Складні», фільтри " +
+      "Додано: білети по 20 питань, режим «Складні», фільтри " +
       "в темах і темну тему. «Складне» питання — те, де хибних відповідей не менше " +
       "половини від усіх ваших спроб.</p></section>" +
 

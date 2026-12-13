@@ -6,7 +6,7 @@
 <title>ПДР — підготовка до теоретичного іспиту</title>
 <script>try{var t=JSON.parse(localStorage.getItem("pdr.theme.v1"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <meta name="color-scheme" content="light dark">
-<link rel="stylesheet" href="css/app.css?v=3">
+<link rel="stylesheet" href="css/app.css?v=5">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🚗</text></svg>">
 </head>
 <body>
@@ -24,7 +24,6 @@
   <a href="#/topics" data-route="topics">Теми</a>
   <a href="#/tickets" data-route="tickets">Білети</a>
   <a href="#/exam" data-route="exam">Іспит як в СЦ</a>
-  <a href="#/unseen" data-route="unseen">Непройдені <b class="badge neutral" id="unseen-badge" hidden>0</b></a>
   <a href="#/hard" data-route="hard">Складні <b class="badge warn" id="hard-badge" hidden>0</b></a>
   <a href="#/mistakes" data-route="mistakes">Помилки <b class="badge" id="mistakes-badge" hidden>0</b></a>
   <a href="#/favorites" data-route="favorites">Обрані <b class="badge fav" id="favorites-badge" hidden>0</b></a>
@@ -36,8 +35,9 @@
   <div class="loading">Завантаження питань…</div>
 </main>
 
-<script src="data/questions.js?v=3"></script>
-<script src="data/explanations.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="data/questions.js?v=5"></script>
+<script src="data/explanations.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
+<footer class="ver">Версія 5 · білети, складні, пояснення, темна тема</footer>
 </body>
 </html>

@@ -636,3 +636,5 @@ html[data-theme="dark"] .chip.on { color: #12151f; }
 .expl-body ul { margin: 0 0 10px; padding-left: 20px; }
 .expl-body li { margin-bottom: 6px; line-height: 1.5; }
 .expl-answer { color: var(--green-dark); }
+
+.ver { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 28px; }
