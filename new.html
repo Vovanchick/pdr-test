@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ПДР+</title>
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="css/new.css?v=7">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🚗</text></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#/">ПДР<span>тренажер</span></a>
+  <div class="topbar-right">
+    <label class="cat-pick" for="category">Категорія</label>
+    <select class="cat-badge" id="category" title="Категорія прав"></select>
+    <button class="cat-badge theme-btn" id="theme-toggle" type="button">☾ Темна</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <a href="#/topics" data-route="topics">Теми</a>
+  <a href="#/tickets" data-route="tickets">Білети</a>
+  <a href="#/exam" data-route="exam">Іспит як в СЦ</a>
+  <a href="#/hard" data-route="hard">Складні <b class="badge warn" id="hard-badge" hidden>0</b></a>
+  <a href="#/mistakes" data-route="mistakes">Помилки <b class="badge" id="mistakes-badge" hidden>0</b></a>
+  <a href="#/favorites" data-route="favorites">Обрані <b class="badge fav" id="favorites-badge" hidden>0</b></a>
+  <a href="#/progress" data-route="progress">Прогрес</a>
+  <a href="#/about" data-route="about">Про проєкт</a>
+</nav>
+
+<main id="app" class="wrap">
+  <div class="loading">Завантаження питань…</div>
+</main>
+
+<script src="data/questions.js?v=7"></script>
+<script src="data/expl-v6.js?v=7"></script>
+<script src="js/new.js?v=7"></script>
+<footer class="ver">Нова версія 7 · пояснення, ШІ-кнопки, тема</footer>
+</body>
+</html>
